@@ -1,0 +1,13 @@
+{
+  "name": "maslinescu-scraper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scrape products from maslinescu.ro/magazin",
+  "scripts": {
+    "scrape": "node maslinescu-scraper.js",
+    "viewer": "npx.cmd -y serve c:/work/maslinescuScraper -l 3000 --no-clipboard"
+  },
+  "dependencies": {
+    "cheerio": "^1.1.2"
+  }
+}

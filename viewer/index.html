@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maslinescu – Product Catalog</title>
+  <meta name="description" content="Browse and filter the Maslinescu olive oil product catalog">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0c0f14;
+      --surface: #161a22;
+      --surface2: #1e2330;
+      --border: #2a3040;
+      --text: #e4e8f0;
+      --text-dim: #8891a5;
+      --accent: #7c6f3e;
+      --accent-light: #b5a263;
+      --accent-glow: rgba(181, 162, 99, 0.15);
+      --green: #4ade80;
+      --red: #f87171;
+      --radius: 10px;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 2rem 2rem 1rem;
+      text-align: center;
+      background: linear-gradient(180deg, #12161e 0%, var(--bg) 100%);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, var(--accent-light), #d4c98a);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    header p {
+      color: var(--text-dim);
+      font-size: 0.85rem;
+      margin-top: 0.35rem;
+    }
+
+    /* ── Controls ── */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      padding: 1rem 1.5rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    .search-box {
+      flex: 1 1 280px;
+      position: relative;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      stroke: var(--text-dim);
+      fill: none;
+      stroke-width: 2;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 0.55rem 0.75rem 0.55rem 2.4rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      font-size: 0.8rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-box input:focus { border-color: var(--accent-light); }
+    .search-box input::placeholder { color: var(--text-dim); }
+
+    select.filter-select {
+      padding: 0.55rem 0.75rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      font-size: 0.8rem;
+      cursor: pointer;
+      outline: none;
+      min-width: 120px;
+      transition: border-color 0.2s;
+    }
+    select.filter-select:focus { border-color: var(--accent-light); }
+
+    .stats {
+      margin-left: auto;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+    .stats strong { color: var(--accent-light); font-weight: 600; }
+
+    /* ── Table ── */
+    .table-wrap {
+      overflow-x: auto;
+      padding: 0 1rem 2rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.78rem;
+    }
+    thead th {
+      position: sticky;
+      top: 52px; /* height of controls */
+      background: var(--surface);
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      font-weight: 600;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+      border-bottom: 2px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      transition: color 0.15s;
+    }
+    thead th:hover { color: var(--accent-light); }
+    thead th .sort-arrow {
+      display: inline-block;
+      margin-left: 4px;
+      opacity: 0.3;
+      transition: opacity 0.15s;
+    }
+    thead th.sorted .sort-arrow { opacity: 1; color: var(--accent-light); }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    tbody tr:hover { background: var(--accent-glow); }
+
+    td {
+      padding: 0.55rem 0.75rem;
+      vertical-align: top;
+      max-width: 280px;
+      color: var(--text);
+    }
+    td.title-cell {
+      font-weight: 500;
+      max-width: 320px;
+    }
+    td.title-cell a {
+      color: var(--accent-light);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    td.title-cell a:hover { color: #d4c98a; text-decoration: underline; }
+
+    td.price-cell {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+    .badge-stock { background: rgba(74,222,128,0.12); color: var(--green); }
+    .badge-oos { background: rgba(248,113,113,0.12); color: var(--red); }
+
+    .taste-bar {
+      display: inline-block;
+      width: 40px;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--border);
+      overflow: hidden;
+      vertical-align: middle;
+      margin-left: 4px;
+    }
+    .taste-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+    }
+    .taste-wrap { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+
+    /* no-results */
+    .no-results {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-dim);
+      font-size: 0.9rem;
+    }
+
+    /* ── Loading ── */
+    .loader {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 60vh;
+      gap: 0.6rem;
+      color: var(--text-dim);
+      font-size: 0.9rem;
+    }
+    .loader .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent-light);
+      animation: pulse 1s ease-in-out infinite;
+    }
+    .loader .dot:nth-child(2) { animation-delay: 0.15s; }
+    .loader .dot:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
+    /* responsive */
+    @media (max-width: 640px) {
+      .controls { padding: 0.75rem; }
+      header { padding: 1.25rem 1rem 0.75rem; }
+      header h1 { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🫒 Maslinescu Product Catalog</h1>
+  <p id="subtitle">Loading data…</p>
+</header>
+
+<div class="controls" id="controls" style="display:none;">
+  <div class="search-box">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="searchInput" placeholder="Search products…">
+  </div>
+  <select class="filter-select" id="countryFilter"><option value="">All Countries</option></select>
+  <select class="filter-select" id="stockFilter">
+    <option value="">All Stock</option>
+    <option value="in">In Stock</option>
+    <option value="out">Out of Stock</option>
+  </select>
+  <div class="stats" id="stats"></div>
+</div>
+
+<div class="table-wrap" id="tableWrap">
+  <div class="loader" id="loader">
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    <span>Loading catalog…</span>
+  </div>
+</div>
+
+<script>
+const CSV_PATH = '../maslinescu-products.csv';
+
+// Columns to show
+const COLS = [
+  { key: 'title',     label: 'Product',         type: 'title' },
+  { key: 'price',     label: 'Price (RON)',      type: 'price' },
+  { key: 'out_of_stock', label: 'Stock',         type: 'stock' },
+  { key: 'fructat',   label: 'Fructat',          type: 'taste', color: '#4ade80' },
+  { key: 'amar',      label: 'Amar',             type: 'taste', color: '#facc15' },
+  { key: 'picant',    label: 'Picant',           type: 'taste', color: '#f87171' },
+  { key: 'country',   label: 'Country',          type: 'text' },
+  { key: 'region',    label: 'Region',           type: 'text' },
+  { key: 'olive',     label: 'Soi Măsline',      type: 'text' },
+  { key: 'acidity',   label: 'Aciditate',        type: 'text' },
+  { key: 'quantity',  label: 'Cantitate',        type: 'text' },
+];
+
+let allData = [];
+let sortCol = 'price';
+let sortDir = 1; // 1=asc, -1=desc
+
+// ── CSV Parser (handles quoted fields) ──
+function parseCSV(text) {
+  const rows = [];
+  let i = 0;
+  const len = text.length;
+
+  function parseRow() {
+    const fields = [];
+    while (i < len) {
+      if (text[i] === '"') {
+        i++;
+        let val = '';
+        while (i < len) {
+          if (text[i] === '"') {
+            if (i + 1 < len && text[i + 1] === '"') { val += '"'; i += 2; }
+            else { i++; break; }
+          } else { val += text[i]; i++; }
+        }
+        fields.push(val);
+        if (i < len && text[i] === ',') i++;
+        else if (i < len && (text[i] === '\n' || text[i] === '\r')) {
+          if (text[i] === '\r' && i + 1 < len && text[i + 1] === '\n') i += 2;
+          else i++;
+          break;
+        }
+      } else {
+        let val = '';
+        while (i < len && text[i] !== ',' && text[i] !== '\n' && text[i] !== '\r') { val += text[i]; i++; }
+        fields.push(val);
+        if (i < len && text[i] === ',') i++;
+        else if (i < len && (text[i] === '\n' || text[i] === '\r')) {
+          if (text[i] === '\r' && i + 1 < len && text[i + 1] === '\n') i += 2;
+          else i++;
+          break;
+        }
+      }
+    }
+    return fields;
+  }
+
+  const header = parseRow();
+  while (i < len) {
+    const r = parseRow();
+    if (r.length > 1) {
+      const obj = {};
+      header.forEach((h, idx) => obj[h] = r[idx] || '');
+      rows.push(obj);
+    }
+  }
+  return { header, rows };
+}
+
+// ── Normalize row to our schema ──
+function normalize(row) {
+  return {
+    url: row['url'] || '',
+    title: row['title'] || '',
+    price: parseFloat(row['price']) || 0,
+    out_of_stock: row['out_of_stock'] === 'true',
+    fructat: parseFloat(row['fructat']) || 0,
+    amar: parseFloat(row['amar']) || 0,
+    picant: parseFloat(row['picant']) || 0,
+    country: (row['Țară'] || '').replace('→', '').trim(),
+    region: row['Regiune'] || '',
+    olive: row['Soi măsline'] || '',
+    acidity: row['Aciditate'] || '',
+    quantity: row['Cantitate netă'] || row['Cantitate brută'] || '',
+  };
+}
+
+// ── Render ──
+function tasteCell(val, color) {
+  if (!val) return '<span style="color:var(--text-dim)">–</span>';
+  const pct = Math.min(val / 10, 1) * 100;
+  return `<span class="taste-wrap">
+    <span>${val}</span>
+    <span class="taste-bar"><span class="taste-bar-fill" style="width:${pct}%;background:${color}"></span></span>
+  </span>`;
+}
+
+function renderTable(data) {
+  if (!data.length) {
+    document.getElementById('tableWrap').innerHTML = '<div class="no-results">No products match your filters.</div>';
+    document.getElementById('stats').innerHTML = `<strong>0</strong> products`;
+    return;
+  }
+
+  let html = '<table><thead><tr>';
+  COLS.forEach(c => {
+    const isSorted = sortCol === c.key;
+    const arrow = isSorted ? (sortDir === 1 ? '▲' : '▼') : '▲';
+    html += `<th data-col="${c.key}" class="${isSorted ? 'sorted' : ''}">${c.label}<span class="sort-arrow">${arrow}</span></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  data.forEach(row => {
+    html += '<tr>';
+    COLS.forEach(c => {
+      switch (c.type) {
+        case 'title':
+          html += `<td class="title-cell"><a href="${row.url}" target="_blank" rel="noopener">${row.title}</a></td>`;
+          break;
+        case 'price':
+          html += `<td class="price-cell">${row.price} RON</td>`;
+          break;
+        case 'stock':
+          html += `<td><span class="badge ${row.out_of_stock ? 'badge-oos' : 'badge-stock'}">${row.out_of_stock ? 'Out of stock' : 'In stock'}</span></td>`;
+          break;
+        case 'taste':
+          html += `<td>${tasteCell(row[c.key], c.color)}</td>`;
+          break;
+        default:
+          html += `<td>${row[c.key] || '<span style="color:var(--text-dim)">–</span>'}</td>`;
+      }
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('tableWrap').innerHTML = html;
+  document.getElementById('stats').innerHTML = `<strong>${data.length}</strong> / ${allData.length} products`;
+
+  // attach sort listeners
+  document.querySelectorAll('thead th').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      if (sortCol === col) sortDir *= -1;
+      else { sortCol = col; sortDir = 1; }
+      applyFilters();
+    });
+  });
+}
+
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const country = document.getElementById('countryFilter').value;
+  const stock = document.getElementById('stockFilter').value;
+
+  let filtered = allData.filter(r => {
+    if (q && !r.title.toLowerCase().includes(q) && !r.olive.toLowerCase().includes(q) && !r.region.toLowerCase().includes(q)) return false;
+    if (country && r.country !== country) return false;
+    if (stock === 'in' && r.out_of_stock) return false;
+    if (stock === 'out' && !r.out_of_stock) return false;
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    let va = a[sortCol], vb = b[sortCol];
+    if (typeof va === 'string') { va = va.toLowerCase(); vb = vb.toLowerCase(); }
+    if (va < vb) return -1 * sortDir;
+    if (va > vb) return 1 * sortDir;
+    return 0;
+  });
+
+  renderTable(filtered);
+}
+
+// ── Init ──
+async function init() {
+  try {
+    const res = await fetch(CSV_PATH);
+    const text = await res.text();
+    const { rows } = parseCSV(text);
+    allData = rows.map(normalize);
+
+    // populate country filter
+    const countries = [...new Set(allData.map(r => r.country).filter(Boolean))].sort();
+    const sel = document.getElementById('countryFilter');
+    countries.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
+
+    document.getElementById('subtitle').textContent = `${allData.length} products · Filter, sort & explore`;
+    document.getElementById('controls').style.display = 'flex';
+
+    applyFilters();
+
+    // Events
+    document.getElementById('searchInput').addEventListener('input', applyFilters);
+    document.getElementById('countryFilter').addEventListener('change', applyFilters);
+    document.getElementById('stockFilter').addEventListener('change', applyFilters);
+  } catch (err) {
+    document.getElementById('loader').innerHTML = `<span style="color:var(--red)">Failed to load CSV: ${err.message}</span>`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>
